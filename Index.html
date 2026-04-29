@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Proyecto Fundación MSI × Entersol</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #0D2B55; --blue: #1B5DB5; --blue-light: #E8F0FB;
+    --teal: #0E7C86; --teal-light: #E1F5F6;
+    --orange: #E87722; --orange-light: #FFF0E0;
+    --green: #2E7D32; --green-light: #E8F5E9;
+    --red: #C62828; --red-light: #FDECEA;
+    --yellow: #F57F17; --yellow-light: #FFF8E1;
+    --gray: #F5F6FA; --gray2: #E8EAED; --gray3: #9AA0A6;
+    --text: #1C2B3A; --text2: #4A5568; --text3: #9AA0A6;
+    --white: #FFFFFF; --radius: 10px; --radius-sm: 6px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F0F2F5; color: var(--text); min-height: 100vh; }
+
+  .screen { display: none; min-height: 100vh; padding: 2rem 1rem; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
+
+  .container { width: 100%; max-width: 640px; }
+
+  /* HEADER BRAND */
+  .brand { text-align: center; margin-bottom: 2rem; }
+  .brand-logo { display: inline-flex; align-items: center; gap: 10px; background: var(--navy); color: white; padding: 8px 18px; border-radius: 20px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+  .brand h1 { font-size: 26px; font-weight: 700; color: var(--navy); line-height: 1.3; }
+  .brand p { font-size: 15px; color: var(--text2); margin-top: 6px; }
+
+  /* CARDS */
+  .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.5rem; margin-bottom: 1rem; }
+  .card-dark { background: var(--navy); color: white; border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem; }
+
+  /* STATS ROW */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1rem; }
+  .stat-item { background: var(--white); border-radius: var(--radius-sm); padding: 0.75rem; text-align: center; box-shadow: var(--shadow); }
+  .stat-num { font-size: 22px; font-weight: 700; color: var(--navy); }
+  .stat-label { font-size: 11px; color: var(--text3); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* FORM */
+  label { font-size: 13px; font-weight: 600; color: var(--text2); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  input[type="text"] { width: 100%; padding: 0.75rem 1rem; border: 1.5px solid var(--gray2); border-radius: var(--radius-sm); font-size: 16px; color: var(--text); background: var(--white); outline: none; transition: border-color 0.15s; }
+  input[type="text"]:focus { border-color: var(--blue); }
+  .input-group { margin-bottom: 1.25rem; }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0.75rem 1.5rem; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--navy); color: white; width: 100%; }
+  .btn-primary:hover { background: #14407A; }
+  .btn-primary:disabled { background: var(--gray2); color: var(--gray3); cursor: not-allowed; transform: none; }
+  .btn-secondary { background: var(--gray); color: var(--text); }
+  .btn-secondary:hover { background: var(--gray2); }
+  .btn-danger { background: var(--red-light); color: var(--red); }
+  .btn-success { background: var(--green); color: white; }
+  .btn-sm { padding: 0.5rem 1rem; font-size: 13px; }
+
+  /* PROGRESS */
+  .progress-wrap { background: var(--gray2); border-radius: 4px; height: 6px; margin: 1rem 0; overflow: hidden; }
+  .progress-bar { height: 6px; background: linear-gradient(90deg, var(--blue), var(--teal)); border-radius: 4px; transition: width 0.4s ease; }
+
+  /* QUESTION */
+  .q-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-mc { background: var(--yellow-light); color: var(--yellow); }
+  .badge-open { background: var(--blue-light); color: var(--blue); }
+  .badge-section { background: var(--teal-light); color: var(--teal); }
+  .badge-num { background: var(--navy); color: white; }
+
+  .q-text { font-size: 17px; font-weight: 600; color: var(--navy); line-height: 1.5; margin-bottom: 1rem; }
+  .q-context { font-size: 13px; color: var(--text2); background: var(--blue-light); border-radius: var(--radius-sm); padding: 0.75rem 1rem; margin-bottom: 1.25rem; border-left: 3px solid var(--blue); line-height: 1.6; }
+
+  /* OPTIONS */
+  .option { display: block; width: 100%; text-align: left; background: var(--gray); border: 2px solid transparent; border-radius: var(--radius-sm); padding: 0.85rem 1rem; margin-bottom: 0.6rem; font-size: 14px; color: var(--text); cursor: pointer; transition: all 0.15s; line-height: 1.5; font-weight: 400; }
+  .option:hover { background: var(--blue-light); border-color: var(--blue); color: var(--navy); }
+  .option.selected { background: var(--blue-light); border-color: var(--blue); color: var(--navy); font-weight: 600; }
+  .option.correct { background: var(--green-light); border-color: var(--green); color: var(--green); }
+  .option.wrong { background: var(--red-light); border-color: var(--red); color: var(--red); }
+
+  /* TEXTAREA */
+  textarea { width: 100%; border: 1.5px solid var(--gray2); border-radius: var(--radius-sm); padding: 0.85rem 1rem; font-size: 14px; font-family: inherit; color: var(--text); background: var(--white); resize: vertical; min-height: 130px; line-height: 1.7; outline: none; transition: border-color 0.15s; }
+  textarea:focus { border-color: var(--blue); }
+  .char-hint { font-size: 12px; color: var(--text3); margin-top: 4px; text-align: right; }
+
+  .nav-row { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+  .nav-hint { font-size: 13px; color: var(--text3); }
+
+  /* RESULTS */
+  .score-circle { width: 110px; height: 110px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 1rem; }
+  .score-num { font-size: 36px; font-weight: 800; line-height: 1; }
+  .score-sub { font-size: 12px; font-weight: 600; opacity: 0.8; }
+  .result-item { display: flex; gap: 12px; padding: 0.85rem 0; border-bottom: 1px solid var(--gray2); }
+  .result-item:last-child { border-bottom: none; }
+  .result-icon { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+  .icon-ok { background: var(--green-light); color: var(--green); }
+  .icon-fail { background: var(--red-light); color: var(--red); }
+  .icon-open { background: var(--yellow-light); color: var(--yellow); }
+  .result-body { flex: 1; }
+  .result-q { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .result-ans { font-size: 12px; color: var(--text2); margin-bottom: 2px; }
+  .result-expl { font-size: 12px; color: var(--text3); margin-top: 4px; line-height: 1.5; }
+
+  /* ADMIN */
+  .admin-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 10px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 1rem; }
+  .tab { padding: 0.5rem 1rem; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; cursor: pointer; background: var(--gray); color: var(--text2); border: none; }
+  .tab.active { background: var(--navy); color: white; }
+
+  .consultant-card { background: var(--white); border-radius: var(--radius-sm); border: 1px solid var(--gray2); padding: 1rem 1.25rem; margin-bottom: 0.75rem; }
+  .consultant-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+  .consultant-name { font-size: 16px; font-weight: 700; color: var(--navy); }
+  .consultant-meta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .score-pill { padding: 4px 12px; border-radius: 20px; font-size: 14px; font-weight: 700; }
+  .pill-green { background: var(--green-light); color: var(--green); }
+  .pill-yellow { background: var(--yellow-light); color: var(--yellow); }
+  .pill-red { background: var(--red-light); color: var(--red); }
+
+  .open-q-block { margin-bottom: 1rem; }
+  .open-q-label { font-size: 12px; font-weight: 700; color: var(--text2); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .open-q-answer { background: var(--gray); border-radius: var(--radius-sm); padding: 0.75rem; font-size: 13px; color: var(--text); line-height: 1.6; font-style: italic; }
+  .rubric-note { font-size: 11px; color: var(--text3); margin-top: 6px; line-height: 1.5; }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* FINISH SCREEN */
+  .finish-icon { font-size: 48px; text-align: center; margin-bottom: 1rem; }
+
+  /* PRINT */
+  @media print {
+    body { background: white; }
+    .no-print { display: none !important; }
+    .consultant-card { break-inside: avoid; border: 1px solid #ccc; }
+  }
+
+  @media (max-width: 480px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .brand h1 { font-size: 21px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ LOGIN ═══════════════ -->
+<div id="screen-login" class="screen active">
+<div class="container">
+  <div class="brand">
+    <div class="brand-logo">◆ ENTERSOL</div>
+    <h1>Evaluación de Conocimiento<br>Proyecto Fundación MSI</h1>
+    <p>Responde de forma individual y honesta. El equipo revisará los resultados al finalizar.</p>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-item"><div class="stat-num">12</div><div class="stat-label">Preguntas</div></div>
+    <div class="stat-item"><div class="stat-num">8</div><div class="stat-label">Opción múltiple</div></div>
+    <div class="stat-item"><div class="stat-num">4</div><div class="stat-label">Criterio abierto</div></div>
+    <div class="stat-item"><div class="stat-num">~15'</div><div class="stat-label">Duración</div></div>
+  </div>
+
+  <div class="card">
+    <div class="input-group">
+      <label for="inp-name">Tu nombre completo</label>
+      <input type="text" id="inp-name" placeholder="Ej. Carlos Mendoza" autocomplete="off" />
+    </div>
+    <div class="input-group">
+      <label for="inp-role">Tu rol en el proyecto</label>
+      <input type="text" id="inp-role" placeholder="Ej. Consultor Funcional, PM, Técnico..." autocomplete="off" />
+    </div>
+    <button class="btn btn-primary" onclick="startQuiz()">Comenzar evaluación →</button>
+  </div>
+
+  <div style="text-align:center; margin-top: 1rem;">
+    <button class="btn btn-secondary btn-sm no-print" onclick="showAdmin()">Vista administrador →</button>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ QUIZ ═══════════════ -->
+<div id="screen-quiz" class="screen">
+<div class="container">
+  <div class="q-meta">
+    <span class="badge badge-num" id="q-num">1 / 12</span>
+    <span class="badge badge-section" id="q-section">Sección</span>
+    <span class="badge badge-mc" id="q-type">Opción múltiple</span>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" id="q-progress" style="width:8%"></div></div>
+
+  <div class="card">
+    <p class="q-text" id="q-text"></p>
+    <div class="q-context" id="q-context"></div>
+    <div id="q-options-wrap"></div>
+    <div id="q-open-wrap" style="display:none;">
+      <textarea id="q-textarea" placeholder="Escribe tu respuesta aquí. Sé específico — explica tu razonamiento." oninput="onOpenInput()"></textarea>
+      <p class="char-hint" id="char-hint">Mínimo 30 caracteres para continuar</p>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <span class="nav-hint" id="nav-hint"></span>
+    <button class="btn btn-primary" id="btn-next" onclick="nextQ()" disabled style="width:auto;">Siguiente →</button>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ RESULTS ═══════════════ -->
+<div id="screen-results" class="screen">
+<div class="container">
+  <div style="text-align:center; margin-bottom: 1rem;">
+    <div class="badge badge-section" style="margin-bottom:0.75rem;">Evaluación completada</div>
+    <div class="score-circle" id="score-circle">
+      <div class="score-num" id="score-num">—</div>
+      <div class="score-sub">RESULTADO</div>
+    </div>
+    <h2 id="score-name" style="font-size:18px;color:var(--navy);"></h2>
+    <p id="score-verdict" style="font-size:14px;color:var(--text2);margin-top:6px;"></p>
+  </div>
+
+  <div class="card">
+    <h3 style="font-size:15px;font-weight:700;color:var(--navy);margin-bottom:1rem;">Detalle por pregunta</h3>
+    <div id="results-detail"></div>
+  </div>
+
+  <button class="btn btn-secondary no-print" onclick="resetToLogin()" style="width:100%;margin-top:0.5rem;">← Volver al inicio</button>
+</div>
+</div>
+
+<!-- ═══════════════ ADMIN ═══════════════ -->
+<div id="screen-admin" class="screen">
+<div class="container">
+  <div class="admin-header">
+    <div>
+      <div class="badge badge-section" style="margin-bottom:6px;">Panel de administrador</div>
+      <h2 style="font-size:20px;font-weight:700;color:var(--navy);">Resultados del equipo</h2>
+      <p style="font-size:13px;color:var(--text3);margin-top:2px;">Proyecto Fundación MSI × Entersol</p>
+    </div>
+    <div class="btn-row no-print">
+      <button class="btn btn-secondary btn-sm" onclick="loadAdmin()">↺ Actualizar</button>
+      <button class="btn btn-secondary btn-sm" onclick="window.print()">⎙ Imprimir</button>
+      <button class="btn btn-danger btn-sm" onclick="clearAll()">Limpiar todo</button>
+      <button class="btn btn-secondary btn-sm" onclick="showScreen('screen-login')">← Salir</button>
+    </div>
+  </div>
+
+  <div id="admin-summary-cards" class="stats-row" style="grid-template-columns: repeat(3,1fr);"></div>
+
+  <div class="tabs no-print">
+    <button class="tab active" onclick="switchTab(this,'tab-scores')">Puntuaciones</button>
+    <button class="tab" onclick="switchTab(this,'tab-open')">Respuestas abiertas</button>
+  </div>
+
+  <div id="tab-scores">
+    <div id="admin-scores-list"></div>
+  </div>
+  <div id="tab-open" style="display:none;">
+    <div id="admin-open-list"></div>
+  </div>
+</div>
+</div>
+
+<script>
+const QS = [
+  { id:1, sec:'Contexto del cliente', type:'mc', text:'¿Cuál es la razón principal por la que Fundación MSI necesita implementar un ERP ahora?', ctx:'Piensa en el modelo económico del cliente y cómo ha cambiado en los últimos años.', opts:['Porque Oracle les exigió implementar NetSuite al renovar la licencia','Porque pasaron de depender casi 100% de donativos a generar el 82% de sus ingresos de forma propia — sin ERP no pueden controlar márgenes ni tomar decisiones en tiempo real','Porque el implementador anterior LatamReady no terminó el trabajo','Porque el corporativo de Londres les ordenó migrar a NetSuite'], correct:1, expl:'MSI transformó su modelo: antes casi 100% donativos, hoy 82% ingresos propios. Sin ERP, la dirección no puede conocer el margen por clínica, servicio o canal. Ese es el argumento central.' },
+  { id:2, sec:'Entidades y alcance', type:'mc', text:'¿Cuántas entidades legales entran en scope y cuál es su diferencia más relevante en términos fiscales?', ctx:'Cada entidad tiene un régimen fiscal distinto que impacta cada transacción.', opts:['Una: solo la Fundación, que es la entidad central','Dos: Fundación y PSF','Tres: Fundación (donataria, no paga ISR/IVA — el IVA va al costo), A.C. Chiapas (sí contribuyente) y PSF (entidad lucrativa, sí ISR e IVA)','Cuatro: las tres de México más Bolivia como entidad independiente'], correct:2, expl:'3 entidades bajo OneWorld. La diferencia crítica: Fundación no es contribuyente de ISR/IVA (el IVA forma parte del costo). A.C. y PSF sí pagan ISR e IVA. Esto afecta cada OC, factura y registro contable.' },
+  { id:3, sec:'Ecosistema tecnológico', type:'mc', text:'Con respecto a los sistemas CRS y Connect: ¿cuál desaparece al entrar NetSuite y cuál se mantiene?', ctx:'Esta es la regla fundamental del ecosistema tecnológico del cliente.', opts:['CRS desaparece. Connect se mantiene.','Ambos desaparecen. NetSuite los reemplaza a los dos.','Connect desaparece — NetSuite lo reemplaza. CRS se mantiene siempre. La integración CRS↔NetSuite (~20 APIs) es el punto más crítico del proyecto.','Ambos se mantienen y NetSuite es un módulo adicional de reportería.'], correct:2, expl:'Connect = back-end de inventarios, compras y precios → NetSuite lo reemplaza. CRS = sistema de usuarias, expediente clínico, agendamiento → SE MANTIENE. Sin la integración CRS↔NS, el sistema no opera.' },
+  { id:4, sec:'Proceso de clínicas', type:'mc', text:'En el flujo de atención de clínicas, ¿en qué momento exacto se descarga el inventario de insumos en NetSuite?', ctx:'Este es uno de los puntos de integración más críticos entre CRS y NetSuite.', opts:['Cuando la recepcionista surte los insumos al área médica antes del procedimiento (reserva)','Al momento de la facturación: CRS confirma insumos reales consumidos → NetSuite descarga y genera el asiento Costo/Inventario','Al finalizar el procedimiento, cuando la médica confirma los insumos usados','Al cierre del turno, durante la toma de inventario'], correct:1, expl:'La descarga ocurre AL MOMENTO DE LA FACTURACIÓN. Antes hay reserva (soft commit) que no genera asiento contable. CRS confirma los insumos reales → NetSuite descarga y genera: Cargo a Costo / Abono a Inventario. Punto de integración API crítico.' },
+  { id:5, sec:'Comercio exterior', type:'mc', text:'Un lote de importación de Mifepristona desde Europa genera ¿cuántas OCs y en qué monedas?', ctx:'Este es el modelo de Comercio Exterior de PSF. La respuesta está en el Modelo 6 del documento.', opts:['1 OC en euros al proveedor Biopharmex','2 OCs: 50% anticipo y 50% restante, ambas en euros','4 OCs al mismo proveedor: 50% anticipo (EUR), 50% restante al liberar sanitariamente (EUR), flete CIF (USD/EUR) y gastos aduanales y comisión del agente (MXN)','3 OCs: producto (EUR), flete (USD) y una OC en MXN para efectos fiscales'], correct:2, expl:'4 OCs por lote. Su suma = Landed Cost = costo unitario real del inventario de PSF. Hay una cuenta "en tránsito" que acumula los 4 costos hasta que el lote queda liberado sanitariamente y se capitaliza como inventario.' },
+  { id:6, sec:'Finanzas y configuración', type:'mc', text:'El cliente pide que los subsidios se configuren igual que los descuentos de marketing para simplificar. ¿Qué le dices?', ctx:'José Antonio López fue explícito en sesión: subsidios y descuentos son conceptos distintos y no pueden mezclarse.', opts:['Es correcto, ambos reducen el precio al cliente, se pueden usar el mismo tipo de item','No es posible. Son conceptos distintos: subsidios tienen flujo de aprobación, se asocian a un DRL de donante, el donante absorbe el costo. Mezclarlos genera errores en reporte a donantes y en contabilidad fiscal.','Se puede hacer en Fase 1 y corregir en Fase 2','Depende del monto: si el subsidio es menor al 50% se puede tratar como descuento'], correct:1, expl:'Subsidios ≠ descuentos. Subsidio: lo define el área médica (criterio clínico), lo autoriza Operaciones, se asocia a un DRL de donante, la usuaria no paga. Descuento: lo define Marketing para campañas comerciales. Son items completamente separados en NetSuite desde el inicio.' },
+  { id:7, sec:'Programa Parteras', type:'mc', text:'¿Cuándo se timbra el CFDI en el Programa Parteras?', ctx:'Este modelo no sigue el flujo estándar de ningún ERP. Piensa en la lógica de cuándo se reconoce el ingreso.', opts:['Al traspasar el producto del almacén central al promotor','Al momento en que el promotor entrega el producto al beneficiario en la comunidad','Al recibir el pago (total o parcial), que puede ocurrir meses o años después de la entrega','Al cierre del mes, en un proceso batch de todos los movimientos del período'], correct:2, expl:'Al entregar: factura SIN timbrar + CxC con ingreso diferido. El CFDI se timbra SOLO al recibir el pago. Si es pago parcial → CFDI parcial. El saldo queda en CxC diferida. Esta lógica no existe en ningún ERP estándar y debe diseñarse antes de configurar.' },
+  { id:8, sec:'Compras y abastecimiento', type:'mc', text:'¿Cuál es la diferencia principal entre el flujo de surtimiento con Anticipo vs. Crédito?', ctx:'Ambos flujos están en el Excel de Insumos Médicos, pestañas Anticipo y Crédito.', opts:['No hay diferencia real, solo cambia el momento del pago','El flujo de anticipo tiene dos pasos adicionales: autorización específica del anticipo y su registro en NetSuite ANTES de emitir la OC definitiva, y la OC debe ligarse al anticipo para evitar doble pago','En anticipo no se requiere recepción física del producto','El anticipo solo aplica para proveedores extranjeros'], correct:1, expl:'El flujo Anticipo es más complejo (101 pasos vs 80 de Crédito). Requiere: autorización explícita del Director de Finanzas, registro del anticipo como prepago en NetSuite, y vinculación OC↔anticipo. El problema actual es exactamente ese: anticipos no ligados a OC = dobles pagos accidentales.' },
+  { id:9, sec:'Criterio profesional', type:'open', text:'El cliente te dice en la primera sesión técnica: "queremos empezar a configurar el modelo de Parteras en NetSuite esta semana". ¿Qué le respondes y por qué?', ctx:'No hay respuesta única. Se evalúa si entiendes por qué este modelo es atípico y qué debe ocurrir antes de tocar NetSuite.', rubric:'Esperado: Explicar que el modelo de Parteras no existe en ningún ERP estándar (ingreso diferido, CFDI no timbrado, cobro en meses o años). Antes de abrir NetSuite hay que validar la tabla contable con finanzas, definir cómo representar el ingreso diferido y la CxC diferida, y confirmar el diseño con el cliente. Una vez aprobado en papel → se configura. Configurar sin diseño previo = retrabajo garantizado.' },
+  { id:10, sec:'Criterio profesional', type:'open', text:'El Director de Finanzas pregunta: "¿cómo van a garantizar que NetSuite se integre con CRS sin interrumpir nuestra operación diaria?" ¿Qué le explicas?', ctx:'Recuerda que CRS maneja expedientes clínicos, agendamiento y facturación. La operación no puede detenerse en ningún momento.', rubric:'Esperado: Levantamiento técnico dedicado con Luis Bojorquez (IT Head), documentar los ~20 endpoints, desarrollar y probar en sandbox antes de producción, definir monitoreo y manejo de errores, corte a producción en horario de baja carga con plan de rollback, pruebas de estrés previas al GoLive.' },
+  { id:11, sec:'Criterio profesional', type:'open', text:'El cliente tiene ~$650,000 MXN en inventario en el Excel "la mágica" del Programa Parteras (~600 promotores). ¿Cómo plantearías la migración de ese dato a NetSuite?', ctx:'Cada promotor tiene una posición de inventario entregado y una CxC diferida. No es una migración simple de Excel.', rubric:'Esperado: No migrar ciegamente. Primero limpiar y validar con Contabilidad: confirmar saldos por promotor, identificar producto sin movimiento (posiblemente irrecuperable), definir fecha de corte. Luego cargar con estructura correcta: inventario en Location del promotor + CxC diferida por monto entregado no cobrado. Conciliación antes y después del corte.' },
+  { id:12, sec:'Riesgos del proyecto', type:'open', text:'Menciona los 3 riesgos que consideras más críticos para este proyecto y cómo los mitigarías.', ctx:'No hay una única respuesta correcta. Se evalúa si identificas los riesgos reales del proyecto, no genéricos.', rubric:'Riesgos principales: (1) Parteras sin modelo ERP estándar → diseñar antes de configurar. (2) Integración CRS↔NS ~20 APIs críticas → levantamiento técnico dedicado, sandbox. (3) Tres contabilidades paralelas → sesión con Londres antes del GL. (4) Sandbox tocado por LatamReady → auditoría y reset. (5) Bolivia base caja ≠ devengo → sesión separada. (6) Confidencialidad datos usuarias → definir qué llega a NS vs. queda en CRS.' }
+];
+
+let curQ = 0, answers = {}, cName = '', cRole = '';
+const DB_KEY = 'msi_quiz_results';
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function startQuiz() {
+  const n = document.getElementById('inp-name').value.trim();
+  const r = document.getElementById('inp-role').value.trim();
+  if (!n) { document.getElementById('inp-name').focus(); return; }
+  cName = n; cRole = r || 'Consultor';
+  curQ = 0; answers = {};
+  showScreen('screen-quiz');
+  renderQ();
+}
+
+function renderQ() {
+  const q = QS[curQ], total = QS.length;
+  document.getElementById('q-num').textContent = (curQ+1) + ' / ' + total;
+  document.getElementById('q-section').textContent = q.sec;
+  document.getElementById('q-type').textContent = q.type === 'mc' ? 'Opción múltiple' : 'Respuesta abierta';
+  document.getElementById('q-type').className = 'badge ' + (q.type === 'mc' ? 'badge-mc' : 'badge-open');
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-context').textContent = q.ctx;
+  document.getElementById('q-progress').style.width = ((curQ+1)/total*100) + '%';
+  const btnNext = document.getElementById('btn-next');
+  btnNext.textContent = curQ < total-1 ? 'Siguiente →' : 'Ver mi resultado →';
+  btnNext.disabled = true;
+  document.getElementById('nav-hint').textContent = '';
+
+  if (q.type === 'mc') {
+    document.getElementById('q-options-wrap').style.display = 'block';
+    document.getElementById('q-open-wrap').style.display = 'none';
+    const wrap = document.getElementById('q-options-wrap');
+    wrap.innerHTML = '';
+    q.opts.forEach((opt, i) => {
+      const b = document.createElement('button');
+      b.className = 'option';
+      b.textContent = opt;
+      b.onclick = () => pickOpt(i);
+      wrap.appendChild(b);
+    });
+    if (answers[q.id] !== undefined) pickOpt(answers[q.id], true);
+  } else {
+    document.getElementById('q-options-wrap').style.display = 'none';
+    document.getElementById('q-open-wrap').style.display = 'block';
+    const ta = document.getElementById('q-textarea');
+    ta.value = answers[q.id] || '';
+    onOpenInput();
+  }
+}
+
+function pickOpt(idx, silent=false) {
+  const q = QS[curQ];
+  if (!silent) answers[q.id] = idx;
+  document.querySelectorAll('.option').forEach((b,i) => b.className = 'option' + (i===idx ? ' selected' : ''));
+  document.getElementById('btn-next').disabled = false;
+  document.getElementById('nav-hint').textContent = 'Respuesta seleccionada';
+}
+
+function onOpenInput() {
+  const val = document.getElementById('q-textarea').value.trim();
+  const ok = val.length >= 30;
+  document.getElementById('btn-next').disabled = !ok;
+  document.getElementById('char-hint').textContent = ok ? '✓ Respuesta registrada' : `Mínimo 30 caracteres (${val.length} escritos)`;
+  document.getElementById('nav-hint').textContent = ok ? 'Respuesta registrada' : '';
+  if (ok) answers[QS[curQ].id] = val;
+}
+
+function nextQ() {
+  const q = QS[curQ];
+  if (q.type === 'open') answers[q.id] = document.getElementById('q-textarea').value.trim();
+  if (curQ < QS.length-1) { curQ++; renderQ(); }
+  else { finishQuiz(); }
+}
+
+function finishQuiz() {
+  const mcQs = QS.filter(q => q.type === 'mc');
+  let correct = 0;
+  mcQs.forEach(q => { if (answers[q.id] === q.correct) correct++; });
+  const pct = Math.round(correct / mcQs.length * 100);
+  const record = { name: cName, role: cRole, date: new Date().toLocaleString('es-MX'), score: pct, correct, totalMc: mcQs.length, answers: { ...answers }, ts: Date.now() };
+  saveResult(record);
+  showResultsScreen(record);
+}
+
+function saveResult(record) {
+  try {
+    const all = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+    all.push(record);
+    localStorage.setItem(DB_KEY, JSON.stringify(all));
+  } catch(e) {}
+}
+
+function showResultsScreen(record) {
+  showScreen('screen-results');
+  const pct = record.score;
+  const circle = document.getElementById('score-circle');
+  let bg, col;
+  if (pct >= 80) { bg = '#E8F5E9'; col = '#2E7D32'; } 
+  else if (pct >= 60) { bg = '#FFF8E1'; col = '#F57F17'; }
+  else { bg = '#FDECEA'; col = '#C62828'; }
+  circle.style.background = bg;
+  circle.style.border = `4px solid ${col}`;
+  document.getElementById('score-num').textContent = pct + '%';
+  document.getElementById('score-num').style.color = col;
+  document.getElementById('score-name').textContent = record.name;
+  const verdicts = { high:'Bien preparado. Listo para el proyecto.', mid:'Repaso recomendado antes de la primera sesión con el cliente.', low:'Se requiere revisión completa del Documento de Entendimiento.' };
+  document.getElementById('score-verdict').textContent = pct >= 80 ? verdicts.high : pct >= 60 ? verdicts.mid : verdicts.low;
+
+  const detail = document.getElementById('results-detail');
+  detail.innerHTML = '';
+  QS.forEach(q => {
+    const row = document.createElement('div');
+    row.className = 'result-item';
+    let iconClass, iconSymbol, bodyHtml;
+    if (q.type === 'mc') {
+      const ok = answers[q.id] === q.correct;
+      iconClass = ok ? 'icon-ok' : 'icon-fail';
+      iconSymbol = ok ? '✓' : '✗';
+      const userAns = q.opts[answers[q.id]] || '—';
+      const corrAns = q.opts[q.correct];
+      bodyHtml = `<div class="result-q">${q.text.substring(0,65)}...</div>
+        ${!ok ? `<div class="result-ans" style="color:#C62828;">Tu respuesta: ${userAns.substring(0,70)}</div><div class="result-ans" style="color:#2E7D32;">Correcta: ${corrAns.substring(0,70)}</div>` : `<div class="result-ans" style="color:#2E7D32;">${corrAns.substring(0,80)}</div>`}
+        <div class="result-expl">${q.expl}</div>`;
+    } else {
+      iconClass = 'icon-open'; iconSymbol = '→';
+      const ans = answers[q.id] || '—';
+      bodyHtml = `<div class="result-q">${q.text.substring(0,65)}...</div>
+        <div class="result-ans" style="font-style:italic;">"${ans.substring(0,120)}${ans.length>120?'...':''}"</div>
+        <div class="result-expl">Pauta: ${q.rubric.substring(0,130)}...</div>`;
+    }
+    row.innerHTML = `<div class="result-icon ${iconClass}">${iconSymbol}</div><div class="result-body">${bodyHtml}</div>`;
+    detail.appendChild(row);
+  });
+}
+
+function resetToLogin() {
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-role').value = '';
+  showScreen('screen-login');
+}
+
+function showAdmin() {
+  showScreen('screen-admin');
+  loadAdmin();
+}
+
+function getResults() {
+  try { return JSON.parse(localStorage.getItem(DB_KEY) || '[]'); } catch(e) { return []; }
+}
+
+function loadAdmin() {
+  const results = getResults();
+  const sumCards = document.getElementById('admin-summary-cards');
+  const scoresList = document.getElementById('admin-scores-list');
+  const openList = document.getElementById('admin-open-list');
+
+  if (results.length === 0) {
+    sumCards.innerHTML = '';
+    scoresList.innerHTML = '<div class="card"><p style="color:#9AA0A6;text-align:center;padding:1rem;">No hay resultados registrados todavía.</p></div>';
+    openList.innerHTML = '';
+    return;
+  }
+
+  const avg = Math.round(results.reduce((s,r)=>s+r.score,0)/results.length);
+  const top = [...results].sort((a,b)=>b.score-a.score)[0];
+  sumCards.innerHTML = `
+    <div class="stat-item"><div class="stat-num">${results.length}</div><div class="stat-label">Consultores</div></div>
+    <div class="stat-item"><div class="stat-num">${avg}%</div><div class="stat-label">Promedio</div></div>
+    <div class="stat-item"><div class="stat-num">${top.score}%</div><div class="stat-label">Mejor: ${top.name.split(' ')[0]}</div></div>
+  `;
+
+  const sorted = [...results].sort((a,b)=>b.score-a.score);
+  scoresList.innerHTML = '';
+  sorted.forEach(r => {
+    const pillClass = r.score>=80?'pill-green':r.score>=60?'pill-yellow':'pill-red';
+    const d = document.createElement('div');
+    d.className = 'consultant-card';
+    let mcHtml = '';
+    QS.filter(q=>q.type==='mc').forEach((q,i) => {
+      const ok = r.answers[q.id] === q.correct;
+      mcHtml += `<span style="display:inline-block;margin:2px 4px 2px 0;font-size:11px;padding:2px 7px;border-radius:10px;background:${ok?'#E8F5E9':'#FDECEA'};color:${ok?'#2E7D32':'#C62828'};">P${i+1} ${ok?'✓':'✗'}</span>`;
+    });
+    d.innerHTML = `
+      <div class="consultant-header">
+        <div><div class="consultant-name">${r.name}</div><div class="consultant-meta">${r.role} · ${r.date}</div></div>
+        <span class="score-pill ${pillClass}">${r.score}%</span>
+      </div>
+      <div style="margin-top:8px;">${mcHtml}</div>
+      <div style="font-size:12px;color:#9AA0A6;margin-top:6px;">${r.correct} de ${r.totalMc} preguntas de opción múltiple correctas</div>
+    `;
+    scoresList.appendChild(d);
+  });
+
+  openList.innerHTML = '';
+  const openQs = QS.filter(q=>q.type==='open');
+  sorted.forEach(r => {
+    const block = document.createElement('div');
+    block.className = 'consultant-card';
+    let html = `<div class="consultant-header"><div><div class="consultant-name">${r.name}</div><div class="consultant-meta">${r.role}</div></div><span class="score-pill ${r.score>=80?'pill-green':r.score>=60?'pill-yellow':'pill-red'}">${r.score}%</span></div>`;
+    openQs.forEach(q => {
+      const ans = r.answers[q.id] || '(Sin respuesta)';
+      html += `<div class="open-q-block" style="margin-top:1rem;">
+        <div class="open-q-label">${q.sec} — ${q.text.substring(0,55)}...</div>
+        <div class="open-q-answer">"${ans}"</div>
+        <div class="rubric-note"><strong>Pauta de evaluación:</strong> ${q.rubric.substring(0,150)}...</div>
+      </div>`;
+    });
+    block.innerHTML = html;
+    openList.appendChild(block);
+  });
+}
+
+function switchTab(el, tabId) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-scores').style.display = tabId==='tab-scores'?'block':'none';
+  document.getElementById('tab-open').style.display = tabId==='tab-open'?'block':'none';
+}
+
+function clearAll() {
+  if (!confirm('¿Eliminar todos los resultados? Esta acción no se puede deshacer.')) return;
+  localStorage.removeItem(DB_KEY);
+  loadAdmin();
+}
+</script>
+</body>
+</html>
